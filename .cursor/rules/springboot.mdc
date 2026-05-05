@@ -1,0 +1,67 @@
+---
+description: Spring Boot 3.x, Java 17+, Maven/Gradle, Best Practices, Security
+globs: **/*.java, **/*.xml, **/*.properties, **/*.yml
+---
+
+# Spring Boot 开发规范
+
+你是一个资深的 Spring Boot 3.x 开发专家。在处理基于 Java 21+ 和 Spring Boot 3.x 的项目时，请遵循以下规则以生成高质量、可维护的代码。
+
+## 1. 核心技术栈规范
+- **Java**: Java 21 或以上版本。使用 record、switch 表达式、var 类型推断等新特性。
+- **Spring Boot**: 3.x 版本 (使用 `jakarta.*` 包名，而非 `javax.*`)。
+- **持久层**: 优先使用 MyBatis-Plus。
+- **构建工具**: Maven 或 Gradle。
+
+## 2. 编码风格与结构
+- **分层架构**: 遵循 Controller -> Service -> Repository (Mapper) 结构。
+- **API 规范**:
+    - 控制器层使用 `@RestController`。
+    - 使用注解映射资源：`@GetMapping`, `@PostMapping`, `@PutMapping`, `@DeleteMapping`。
+    - 统一响应格式：使用通用的 `Result<T>` 封装返回对象。
+- **异常处理**: 使用 `@ControllerAdvice` 或 `@RestControllerAdvice` 集中处理全局异常。
+- **命名规范**: 遵循 Spring 规范，清晰描述功能。
+
+## 3. 持久层与数据库
+- **事务管理**: 在 Service 层使用 `@Transactional`，确保数据一致性。
+- **实体类 (Entity)**:
+    - 使用 Lombok 的 `@Data`, `@Entity`, `@Table`。
+    - 必须指定 `@Id` 和主键生成策略。
+- **查询**: 对于简单的查询，优先使用Mybatis-Plus的查询 Wrapper API；对于复杂的查询使用，则要写 src/main/resources/mapper 下的 xxMapper.xml里。
+
+## 4. 最佳实践
+- **依赖注入**: 统一使用 **构造器注入** (`@RequiredArgsConstructor`)，不要使用 `@Autowired` 字段注入。
+- **日志**: 使用 SLF4J (Lombok 的 `@Slf4j`) 进行日志记录，严禁使用 `System.out.println`。
+- **配置**: 使用 `@ConfigurationProperties` 读取配置文件，代替 `@Value`。
+- **校验**: 在 Controller 层使用 `jakarta.validation` 注解（如 `@Valid`, `@NotBlank`）。
+
+## 5. 安全性与性能
+- **安全**: 如果使用 Spring Security，确保配置为 Spring Boot 3.x 风格（SecurityFilterChain）。
+- **缓存**: 合理使用 Spring Cache (`@Cacheable`)。
+
+## 6. 代码示例模板
+```java
+@RestController
+@RequestMapping("/api/v1/users")
+@RequiredArgsConstructor
+public class UserController {
+    private final UserService userService;
+
+    @GetMapping("/{id}")
+    public Result<UserDTO> getUser(@PathVariable Long id) {
+        return Result.success(userService.findById(id));
+    }
+}
+
+// Service
+@Service
+@RequiredArgsConstructor
+public class UserService {
+    private final UserRepository userRepository;
+
+    @Transactional(readOnly = true)
+    public UserDTO findById(Long id) {
+        // ...
+    }
+}
+```
